@@ -14,3 +14,9 @@ main {
   margin: 0 auto;
   padding: 4rem 1.5rem;
 }
+
+/* Deliberate accessibility error for the merge gate test. Never merge. */
+main p {
+  background: #ffffff;
+  color: #cccccc;
+}
