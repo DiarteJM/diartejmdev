@@ -7,7 +7,8 @@ Built with Next.js and strict TypeScript, exported as static files.
 
 ## Run it
 
-Requires Node 22.19 or later.
+Requires Node 24.15 or later in the 24.x line, or 22.22.2 or later in the 22.x line.
+With nvm, `nvm install` picks the right version.
 
 ```sh
 npm ci
