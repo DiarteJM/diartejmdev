@@ -37,6 +37,9 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+      # Lets the smoke test prove which commit is live.
+      - name: Record the version
+        run: echo "$GITHUB_SHA" > out/version.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site
@@ -93,3 +96,49 @@ jobs:
           tar -xzf gitleaks.tar.gz -C "$RUNNER_TEMP" gitleaks
       - name: Scan the full history
         run: '"$RUNNER_TEMP/gitleaks" git --redact --verbose .'
+
+  deploy:
+    name: Deploy the private preview
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [build, browser, secrets]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Never let a deploy and a rollback run at the same time.
+    concurrency:
+      group: live-site
+      cancel-in-progress: false
+    environment:
+      name: preview
+      url: ${{ vars.SITE_URL }}
+    env:
+      SITE_URL: ${{ vars.SITE_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          # No cache here: this job can read the deploy token.
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      # Deploy the exact files that were tested.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: out
+      - name: Stop unless the address is behind the login
+        run: node scripts/smoke.ts private
+      - name: Deploy
+        run: npx wrangler deploy --tag "${GITHUB_SHA:0:12}" --message "Deploy ${GITHUB_SHA:0:12}"
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Check it is still behind the login
+        run: node scripts/smoke.ts private
+      - name: Check this version works
+        run: node scripts/smoke.ts site
+        env:
+          ACCESS_CLIENT_ID: ${{ secrets.ACCESS_CLIENT_ID }}
+          ACCESS_CLIENT_SECRET: ${{ secrets.ACCESS_CLIENT_SECRET }}
+          EXPECTED_VERSION: ${{ github.sha }}

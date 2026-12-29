@@ -29,6 +29,11 @@ npm run test:e2e   # tests the files in out/
 Every pull request runs these checks in GitHub Actions, along with a dependency
 audit, a secret scan and CodeQL.
 
+## Deploy it
+
+Merging to `main` deploys a private preview to Cloudflare Workers, behind a login.
+[docs/deploying.md](docs/deploying.md) covers setup and rollback.
+
 ## Decisions
 
 Architecture decisions are recorded in [docs/adr](docs/adr).

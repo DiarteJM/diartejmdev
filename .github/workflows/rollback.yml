@@ -1,0 +1,67 @@
+name: Roll back
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_id:
+        description: Cloudflare version ID. Leave empty for the previous version.
+        required: false
+        type: string
+      reason:
+        description: Why are you rolling back?
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-site
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    name: Roll back the private preview
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: preview
+      url: ${{ vars.SITE_URL }}
+    env:
+      SITE_URL: ${{ vars.SITE_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          # No cache here: this job can read the deploy token.
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      # A broken site must not stop a rollback, so this step may find nothing.
+      - name: Note the live version
+        id: before
+        run: echo "version=$(node scripts/smoke.ts version || true)" >> "$GITHUB_OUTPUT"
+        env:
+          ACCESS_CLIENT_ID: ${{ secrets.ACCESS_CLIENT_ID }}
+          ACCESS_CLIENT_SECRET: ${{ secrets.ACCESS_CLIENT_SECRET }}
+      - name: Roll back
+        run: |
+          npx wrangler versions list
+          npx wrangler rollback ${VERSION_ID:+"$VERSION_ID"} --message "$REASON" --yes
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          # Passed as variables so the text can't run as shell commands.
+          VERSION_ID: ${{ inputs.version_id }}
+          REASON: ${{ inputs.reason }}
+      - name: Check it is still behind the login
+        run: node scripts/smoke.ts private
+      - name: Check the older version works
+        run: node scripts/smoke.ts site
+        env:
+          ACCESS_CLIENT_ID: ${{ secrets.ACCESS_CLIENT_ID }}
+          ACCESS_CLIENT_SECRET: ${{ secrets.ACCESS_CLIENT_SECRET }}
+          REPLACED_VERSION: ${{ steps.before.outputs.version }}

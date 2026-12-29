@@ -39,6 +39,22 @@ test("an unknown address returns a real 404", async ({ page }) => {
   expect(response?.status()).toBe(404);
 });
 
+test("every page is sent with the baseline security headers", async ({
+  request,
+}) => {
+  for (const path of ["/", "/this-page-does-not-exist"]) {
+    const headers = (await request.get(path)).headers();
+
+    expect(headers).toMatchObject({
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "referrer-policy": "strict-origin-when-cross-origin",
+      "permissions-policy": "camera=(), geolocation=(), microphone=()",
+      "x-robots-tag": "noindex",
+    });
+  }
+});
+
 test("the home page has no serious accessibility violations", async ({
   page,
 }, testInfo) => {

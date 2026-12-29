@@ -3,6 +3,9 @@
   "name": "diartejmdev",
   "compatibility_date": "2026-12-29",
   "send_metrics": false,
+  // The only address until launch. Cloudflare Access keeps it behind a login.
+  "workers_dev": true,
+  "preview_urls": false,
   // Static files only. There is no Worker script in v1.
   "assets": {
     "directory": "./out",
