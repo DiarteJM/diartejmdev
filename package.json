@@ -7,7 +7,9 @@
     "build": "next build",
     "lint": "eslint --max-warnings=0",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "serve:out": "wrangler dev --port 8788 --show-interactive-dev-session=false"
   },
   "dependencies": {
     "next": "16.5.3",
@@ -15,6 +17,8 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^22.20.8",
@@ -25,7 +29,8 @@
     "eslint-config-next": "16.5.3",
     "jsdom": "^31.3.0",
     "typescript": "^5",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   },
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"

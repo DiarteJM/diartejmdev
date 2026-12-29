@@ -21,8 +21,13 @@ npm run dev
 npm run lint
 npm run typecheck
 npm test
-npm run build   # writes the site to out/
+npm run build      # writes the site to out/
+npx playwright install chromium   # first time only
+npm run test:e2e   # tests the files in out/
 ```
+
+Every pull request runs these checks in GitHub Actions, along with a dependency
+audit, a secret scan and CodeQL.
 
 ## Decisions
 
