@@ -8,6 +8,8 @@ on:
 permissions:
   contents: read
 
+# On main, runs take turns with each other and with rollback.yml, which uses the
+# same group name.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -103,10 +105,6 @@ jobs:
     needs: [build, browser, secrets]
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Never let a deploy and a rollback run at the same time.
-    concurrency:
-      group: live-site
-      cancel-in-progress: false
     environment:
       name: preview
       url: ${{ vars.SITE_URL }}
@@ -134,6 +132,14 @@ jobs:
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/deploy.ndjson
+      # The access token below must only ever be sent to our own Worker.
+      - name: Check that SITE_URL is the Worker just deployed
+        run: |
+          host="${SITE_URL#https://}"
+          jq -es --arg host "${host%/}" \
+            'any(.[] | select(.type == "deploy") | .targets[]; ltrimstr("https://") == $host)' \
+            "$RUNNER_TEMP/deploy.ndjson"
       - name: Check it is still behind the login
         run: node scripts/smoke.ts private
       - name: Check this version works

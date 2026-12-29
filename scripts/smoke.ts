@@ -3,9 +3,17 @@ import { fileURLToPath } from "node:url";
 // Checks the deployed site. See docs/deploying.md for when each mode runs.
 //   node scripts/smoke.ts private   a visitor without a login can't get in
 //   node scripts/smoke.ts site      the right version works behind the login
-//   node scripts/smoke.ts version   print the live version, even if it is broken
 
 const USER_AGENT = "diartejmdev-smoke-test";
+
+// Keep in step with public/_headers.
+const BASELINE_HEADERS = {
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "permissions-policy": "camera=(), geolocation=(), microphone=()",
+  "x-robots-tag": "noindex",
+};
 
 export interface AccessToken {
   id: string;
@@ -27,7 +35,12 @@ function get(url: URL, headers: Record<string, string> = {}) {
  * A 403 is not proof: Cloudflare can refuse a script and still let browsers in.
  */
 export async function checkPrivate(siteUrl: string): Promise<void> {
-  for (const path of ["/", "/version.txt", "/this-page-does-not-exist"]) {
+  for (const path of [
+    "/",
+    "/version.txt",
+    "/_next/static/probe.js",
+    "/this-page-does-not-exist",
+  ]) {
     const response = await get(new URL(path, siteUrl));
     const location = response.headers.get("location");
     const loginHost = location ? new URL(location, siteUrl).hostname : "";
@@ -84,17 +97,18 @@ export async function checkSite(
   if (!/<h1[^>]*>DiarteJM<\/h1>/.test(await home.text())) {
     throw new Error("The home page is missing its headline.");
   }
-  for (const [name, expected] of [
-    ["x-content-type-options", "nosniff"],
-    ["x-frame-options", "DENY"],
-    ["x-robots-tag", "noindex"],
-  ] as const) {
-    if (home.headers.get(name) !== expected) {
-      throw new Error(`The home page is missing the ${name} header.`);
-    }
-  }
   if (missing.status !== 404) {
     throw new Error(`A missing page returned ${missing.status}, not 404.`);
+  }
+  for (const [page, response] of [
+    ["home page", home],
+    ["404 page", missing],
+  ] as const) {
+    for (const [name, expected] of Object.entries(BASELINE_HEADERS)) {
+      if (response.headers.get(name) !== expected) {
+        throw new Error(`The ${page} is missing the ${name} header.`);
+      }
+    }
   }
   return version;
 }
@@ -133,31 +147,27 @@ async function main(mode: string | undefined): Promise<void> {
     console.log("A visitor without a login is sent to the login page.");
     return;
   }
-  const token = {
-    id: required("ACCESS_CLIENT_ID"),
-    secret: required("ACCESS_CLIENT_SECRET"),
-  };
-  if (mode === "version") {
-    console.log(await readVersion(siteUrl, token));
-    return;
-  }
   if (mode === "site") {
-    const expected = process.env.EXPECTED_VERSION;
-    const replaced = process.env.REPLACED_VERSION;
+    const token = {
+      id: required("ACCESS_CLIENT_ID"),
+      secret: required("ACCESS_CLIENT_SECRET"),
+    };
+    // A full commit ID, or the 12 characters that Cloudflare versions carry.
+    const expected = required("EXPECTED_VERSION");
+    if (!/^[0-9a-f]{12,64}$/.test(expected)) {
+      throw new Error(`EXPECTED_VERSION is not a commit: ${expected}`);
+    }
     const version = await retry(async () => {
       const live = await checkSite(siteUrl, token);
-      if (expected && live !== expected) {
+      if (!live.startsWith(expected)) {
         throw new Error(`Version ${live} is live, not ${expected}.`);
-      }
-      if (replaced && live === replaced) {
-        throw new Error(`Version ${live} is still live.`);
       }
       return live;
     });
     console.log(version);
     return;
   }
-  throw new Error("Usage: node scripts/smoke.ts private|site|version");
+  throw new Error("Usage: node scripts/smoke.ts private|site");
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

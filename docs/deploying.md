@@ -23,6 +23,10 @@ In GitHub, open Actions, then "Roll back", then "Run workflow" on `main`. Leave 
 version empty to return to the previous one. The run lists recent versions and
 proves that a different one is live afterwards.
 
+A rollback waits for any merge that is still being checked or deployed. Don't merge
+while one is waiting: GitHub keeps only one waiting run, so it would cancel the
+rollback.
+
 A rollback doesn't change `main`. The next merge deploys `main` again, so revert the
 bad commit too.
 

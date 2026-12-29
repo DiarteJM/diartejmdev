@@ -15,9 +15,16 @@ on:
 permissions:
   contents: read
 
+# Shared with ci.yml: wait for a deploy that has already started, so it can't undo
+# the rollback afterwards.
 concurrency:
-  group: live-site
+  group: ci-refs/heads/main
   cancel-in-progress: false
+
+# Naming bash turns on pipefail, so a failed command in a pipe fails the step.
+defaults:
+  run:
+    shell: bash
 
 jobs:
   rollback:
@@ -40,17 +47,36 @@ jobs:
           # No cache here: this job can read the deploy token.
           package-manager-cache: false
       - run: npm ci --ignore-scripts
-      # A broken site must not stop a rollback, so this step may find nothing.
-      - name: Note the live version
-        id: before
-        run: echo "version=$(node scripts/smoke.ts version || true)" >> "$GITHUB_OUTPUT"
-        env:
-          ACCESS_CLIENT_ID: ${{ secrets.ACCESS_CLIENT_ID }}
-          ACCESS_CLIENT_SECRET: ${{ secrets.ACCESS_CLIENT_SECRET }}
-      - name: Roll back
+      # The logs are public, and Wrangler's own version list prints the author's
+      # email address, so print only the fields needed here.
+      - name: List recent versions
         run: |
-          npx wrangler versions list
+          npx wrangler versions list --json |
+            jq -r '.[] | [.id, .metadata.created_on, .annotations["workers/tag"] // "-"] | @tsv'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Roll back
+        id: rollback
+        run: |
+          live_version() {
+            npx wrangler deployments status --json |
+              jq -er '.versions | if length == 1 then .[0].version_id else error("traffic is split") end'
+          }
+          before="$(live_version)"
           npx wrangler rollback ${VERSION_ID:+"$VERSION_ID"} --message "$REASON" --yes
+          after="$(live_version)"
+
+          if [ "$after" = "$before" ]; then
+            echo "Version $before is still live." >&2
+            exit 1
+          fi
+          if [ -n "$VERSION_ID" ] && [ "$after" != "$VERSION_ID" ]; then
+            echo "Version $after is live, not $VERSION_ID." >&2
+            exit 1
+          fi
+          commit="$(npx wrangler versions view "$after" --json | jq -er '.annotations["workers/tag"]')"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -64,4 +90,4 @@ jobs:
         env:
           ACCESS_CLIENT_ID: ${{ secrets.ACCESS_CLIENT_ID }}
           ACCESS_CLIENT_SECRET: ${{ secrets.ACCESS_CLIENT_SECRET }}
-          REPLACED_VERSION: ${{ steps.before.outputs.version }}
+          EXPECTED_VERSION: ${{ steps.rollback.outputs.commit }}

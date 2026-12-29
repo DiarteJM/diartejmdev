@@ -28,7 +28,17 @@ const login: RequestListener = (_request, response) => {
   response.end();
 };
 
-function site(overrides: { headline?: string; headers?: object } = {}) {
+const baseline = {
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "permissions-policy": "camera=(), geolocation=(), microphone=()",
+  "x-robots-tag": "noindex",
+};
+
+function site(
+  overrides: { headline?: string; home?: object; missing?: object } = {},
+) {
   const listener: RequestListener = (request, response) => {
     if (
       request.headers["cf-access-client-id"] !== token.id ||
@@ -38,15 +48,10 @@ function site(overrides: { headline?: string; headers?: object } = {}) {
     }
     if (request.url === "/version.txt") return response.end(`${version}\n`);
     if (request.url !== "/") {
-      response.writeHead(404);
+      response.writeHead(404, { ...baseline, ...overrides.missing });
       return response.end();
     }
-    response.writeHead(200, {
-      "x-content-type-options": "nosniff",
-      "x-frame-options": "DENY",
-      "x-robots-tag": "noindex",
-      ...overrides.headers,
-    });
+    response.writeHead(200, { ...baseline, ...overrides.home });
     response.end(`<h1>${overrides.headline ?? "DiarteJM"}</h1>`);
   };
   return listener;
@@ -67,6 +72,15 @@ describe("the privacy check", () => {
       request.url === "/" ? login(request, response) : response.end("hello"),
     );
     await expect(checkPrivate(url)).rejects.toThrow("/version.txt");
+  });
+
+  it("fails when only the page files are public", async () => {
+    const url = await serve((request, response) =>
+      request.url?.startsWith("/_next/")
+        ? response.end("code")
+        : login(request, response),
+    );
+    await expect(checkPrivate(url)).rejects.toThrow("/_next/");
   });
 
   it("does not accept a refusal or another redirect as proof", async () => {
@@ -104,8 +118,14 @@ describe("the site check", () => {
     await expect(checkSite(headline, token)).rejects.toThrow("headline");
     server?.close();
 
-    const header = await serve(site({ headers: { "x-robots-tag": "all" } }));
-    await expect(checkSite(header, token)).rejects.toThrow("x-robots-tag");
+    const home = await serve(site({ home: { "x-robots-tag": "all" } }));
+    await expect(checkSite(home, token)).rejects.toThrow("home page is missing");
+    server?.close();
+
+    const missing = await serve(site({ missing: { "referrer-policy": "" } }));
+    await expect(checkSite(missing, token)).rejects.toThrow(
+      "404 page is missing the referrer-policy",
+    );
   });
 
   it("rejects a version file that isn't a commit", async () => {
