@@ -35,6 +35,13 @@ Merging to `main` deploys a private preview to Cloudflare Workers, behind a logi
 [docs/deploying.md](docs/deploying.md) covers the settings it needs,
 rollback and what changes at launch.
 
+## Brand
+
+- Design tokens live in `src/app/globals.css`. Use a token, never a raw color.
+- The fonts come from npm packages and are served from this site.
+- `public/seal.svg` is the DJM seal for 44px and up. `src/app/icon.svg` is the small
+  version for 32px and below, without the date.
+
 ## Decisions
 
 Architecture decisions are recorded in [docs/adr](docs/adr).

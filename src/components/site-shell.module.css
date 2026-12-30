@@ -1,0 +1,82 @@
+.skip {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 1;
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* Off screen, but still the first stop for the keyboard. */
+.skip:not(:focus) {
+  transform: translateY(-200%);
+}
+
+.header {
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.footer {
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-6);
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-6);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--text);
+  font: 700 1.125rem/1.2 var(--font-serif);
+  letter-spacing: 0.1em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-6);
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-heading);
+  list-style: none;
+}
+
+/* Tall enough to tap. */
+.links a {
+  display: inline-block;
+  padding-block: 0.625rem;
+}
+
+.header .links a {
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.header .links a:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.name {
+  margin: 0;
+  color: var(--text);
+}
+
+.role {
+  margin: 0;
+}

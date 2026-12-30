@@ -1,16 +1,107 @@
-/* Placeholder styles. Brand tokens arrive on Day 4. */
+/*
+ * DiarteJM design tokens. Names match the brand guide. Dark is the primary theme and
+ * the only one in v1. The palette is provisional, so use tokens, never raw colors.
+ */
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
+
+  --bg: #0e0d10;
+  --surface: #17151b;
+  --border: #2a2730; /* Decorative only. */
+  --text: #f2eee6;
+  --text-muted: #a9a397;
+  --accent: #c0394b; /* Shapes, and type of 24px or more. Too dark for small text. */
+  --accent-text: #e0707f; /* Small text and links. */
+
+  --font-serif: var(--font-cinzel), Georgia, serif;
+  --font-heading: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-body: var(--font-inter), system-ui, sans-serif;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-10: 40px;
+  --space-18: 72px;
+
+  --radius-sm: 4px;
+
+  --page-width: 70rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
   margin: 0;
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 1rem/1.5 var(--font-body);
+}
+
+h1,
+h2 {
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-heading);
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+
+h1 {
+  font-size: 2rem;
+  line-height: 1.1875;
+}
+
+h2 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+p {
+  margin: 0 0 var(--space-4);
+}
+
+a {
+  color: var(--accent-text);
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  color: var(--text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
 }
 
 main {
-  max-width: 40rem;
+  flex: 1;
+  width: 100%;
+  max-width: var(--page-width);
   margin: 0 auto;
-  padding: 4rem 1.5rem;
+  padding: var(--space-10) var(--space-6);
+}
+
+/* Keep lines short enough to read. */
+main > :is(h1, h2, p) {
+  max-width: 45rem;
+}
+
+/* The skip link moves focus here. An outline around the whole page adds nothing. */
+main:focus {
+  outline: none;
+}
+
+@media (min-width: 48rem) {
+  main {
+    padding-block: var(--space-18);
+  }
 }
