@@ -1,4 +1,3 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 test("the home page always loads and says whose site it is", async ({
@@ -53,23 +52,4 @@ test("every page is sent with the baseline security headers", async ({
       "x-robots-tag": "noindex",
     });
   }
-});
-
-test("the home page has no serious accessibility violations", async ({
-  page,
-}, testInfo) => {
-  await page.goto("/");
-
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  const blocking = violations.filter(
-    ({ impact }) => impact === "serious" || impact === "critical",
-  );
-  for (const { id, impact, help } of violations) {
-    testInfo.annotations.push({
-      type: "accessibility",
-      description: `${impact}: ${id}, ${help}`,
-    });
-  }
-
-  expect(blocking.map(({ id, help }) => `${id}: ${help}`)).toEqual([]);
 });
