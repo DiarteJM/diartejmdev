@@ -32,7 +32,8 @@ audit, a secret scan and CodeQL.
 ## Deploy it
 
 Merging to `main` deploys a private preview to Cloudflare Workers, behind a login.
-[docs/deploying.md](docs/deploying.md) covers setup and rollback.
+[docs/deploying.md](docs/deploying.md) covers the settings it needs,
+rollback and what changes at launch.
 
 ## Decisions
 

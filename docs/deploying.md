@@ -30,28 +30,34 @@ rollback.
 A rollback doesn't change `main`. The next merge deploys `main` again, so revert the
 bad commit too.
 
-## One-time setup
+## What the deploy needs
 
-The order matters: the login exists before the site does.
+These live in GitHub, in the `preview` environment, which only `main` can use. If a
+deploy fails after a token expires or is replaced, start here.
 
-1. **Create the Worker.** In Cloudflare, create a Worker named `diartejmdev` from the
-   Hello World template. It holds no site content yet.
-2. **Put it behind the login.** On the Worker's Access tab, protect all traffic and
-   allow Cloudflare account members. Don't use the email domain option with a public
-   email provider: it would let in everyone who uses that provider.
-3. **Let the smoke test in.** In Zero Trust, create a service token. Add a policy for
-   that token to the Worker's Access application, with the action Service Auth.
-4. **Create the deploy token.** Create an account API token (not a user token) with
-   the Workers Editor role on the `diartejmdev` Worker only.
-5. **Save the settings in GitHub.** Create an environment named `preview`, limit it to
-   the `main` branch, and add:
+| Name | Kind | What it is |
+| --- | --- | --- |
+| `CLOUDFLARE_API_TOKEN` | Secret | Account API token that can edit the `diartejmdev` Worker and nothing else |
+| `ACCESS_CLIENT_ID` | Secret | Service token ID that lets the smoke test through the login |
+| `ACCESS_CLIENT_SECRET` | Secret | The secret for that service token |
+| `CLOUDFLARE_ACCOUNT_ID` | Variable | The Cloudflare account that holds the Worker |
+| `SITE_URL` | Variable | The Worker's `https://diartejmdev.….workers.dev` address |
 
-   | Name | Kind | Value |
-   | --- | --- | --- |
-   | `CLOUDFLARE_API_TOKEN` | Secret | The token from step 4 |
-   | `ACCESS_CLIENT_ID` | Secret | The service token's client ID |
-   | `ACCESS_CLIENT_SECRET` | Secret | The service token's client secret |
-   | `CLOUDFLARE_ACCOUNT_ID` | Variable | The Cloudflare account ID |
-   | `SITE_URL` | Variable | The Worker's `https://diartejmdev.….workers.dev` address |
+The login came before any site content, and the deploy job stops if it's missing. Keep
+Cloudflare's own Git integration off, or every merge deploys twice.
 
-Leave Cloudflare's own Git integration off, or every merge deploys twice.
+## What changes at launch
+
+The deploy is built to keep the site private, so it needs these updates before the
+site goes public:
+
+- **Domain:** attach `diartejm.dev` to the Worker and redirect `www` to it. The deploy
+  token can't do this, because it has no access to domains.
+- **`SITE_URL`:** change it to `https://diartejm.dev`. `scripts/smoke.ts` only
+  accepts the `workers.dev` address today, and the address check in `ci.yml` only
+  knows the addresses that Wrangler reports.
+- **Login:** remove it from the public address, and change the deploy and rollback
+  checks that stop when the site isn't private.
+- **Service token:** delete it and its two secrets once no check uses them.
+- **Search engines:** remove `X-Robots-Tag: noindex` from `public/_headers`, and from
+  the tests that expect it.
