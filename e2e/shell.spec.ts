@@ -75,7 +75,7 @@ for (const { name, path } of PAGES) {
     // The content security policy planned for launch blocks them.
     const html = await (await request.get(path)).text();
 
-    expect(html).not.toMatch(/<style|\sstyle=/);
+    expect(html).not.toMatch(/<style|\sstyle=/i);
   });
 }
 
