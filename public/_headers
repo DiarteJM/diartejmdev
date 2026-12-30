@@ -1,0 +1,9 @@
+# Baseline headers for every page. The content security policy arrives on Day 9
+# as one rule per page: Cloudflare joins matching rules, so never add one here.
+# Remove X-Robots-Tag at launch, or search engines will never list the site.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), geolocation=(), microphone=()
+  X-Robots-Tag: noindex
