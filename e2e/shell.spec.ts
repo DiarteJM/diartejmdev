@@ -1,10 +1,17 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { SAMPLE_URL } from "./sample";
 
 // What every page must get right. Add each new page here.
 const PAGES = [
   { name: "home page", path: "/" },
   { name: "404 page", path: "/this-page-does-not-exist" },
+  { name: "empty case study list", path: "/case-studies" },
+  { name: "case study list", path: `${SAMPLE_URL}/case-studies` },
+  {
+    name: "case study page",
+    path: `${SAMPLE_URL}/case-studies/paper-lantern-planner`,
+  },
 ];
 
 for (const { name, path } of PAGES) {
@@ -60,8 +67,9 @@ for (const { name, path } of PAGES) {
     baseURL,
   }) => {
     const elsewhere: string[] = [];
+    const site = new URL(path, baseURL).origin;
     page.on("request", (request) => {
-      if (new URL(request.url()).origin !== baseURL) {
+      if (new URL(request.url()).origin !== site) {
         elsewhere.push(request.url());
       }
     });

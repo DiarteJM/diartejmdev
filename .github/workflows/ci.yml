@@ -69,6 +69,9 @@ jobs:
         with:
           name: site
           path: out
+      # A second site with made-up case studies, for tests only. It goes to
+      # out-sample/, and only out/ is ever deployed.
+      - run: npm run build:sample
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run test:e2e
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
