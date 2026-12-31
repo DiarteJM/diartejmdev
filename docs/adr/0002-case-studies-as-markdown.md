@@ -22,7 +22,7 @@ skip.
 - A case study can't be published without saying how it was verified, how security was
   handled and how AI was used.
 - Drafts exist only on the author's computer and need their own backup.
-- Raw HTML in the files is dropped, so content can't add scripts to a page.
+- Raw HTML in the files is refused, so content can't add scripts to a page.
 - Three packages are added: `react-markdown`, `yaml` and `zod`. They run during the
   build and send no code to the browser.
 - The checks cover structure. A person still checks claims and anonymity.

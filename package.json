@@ -4,14 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --hostname localhost",
     "build": "next build",
     "lint": "eslint --max-warnings=0",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "serve:out": "wrangler dev --port 8788 --show-interactive-dev-session=false",
-    "dev:sample": "node scripts/sample.ts dev",
+    "dev:sample": "node scripts/sample.ts dev --hostname localhost",
     "build:sample": "node scripts/sample.ts build",
     "serve:sample": "wrangler dev --port 8789 --assets out-sample --show-interactive-dev-session=false"
   },

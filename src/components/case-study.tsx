@@ -23,7 +23,7 @@ export function CaseStudyArticle({ study }: { study: CaseStudy }) {
       {study.sections.map(({ name, body }) => (
         <section key={name}>
           <h2>{name}</h2>
-          {/* Raw HTML in the files is dropped, comments included. */}
+          {/* The parser refuses raw HTML. This is the second lock. */}
           <Markdown skipHtml>{body}</Markdown>
         </section>
       ))}

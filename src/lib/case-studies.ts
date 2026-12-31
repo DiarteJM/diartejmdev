@@ -58,8 +58,8 @@ export function parseCaseStudy(fileName: string, source: string): CaseStudy {
     throw new Error(`${fileName}: start with details between two --- lines.`);
   }
   const [, front = "", body = ""] = file;
-  const details = Details.safeParse(parseYaml(front));
   const { found, problems } = splitSections(body);
+  const details = Details.safeParse(readYaml(front, problems));
   if (!details.success) problems.push(z.prettifyError(details.error));
 
   const missing = SECTIONS.filter((name) => !isWritten(found.get(name)));
@@ -84,9 +84,17 @@ export function parseCaseStudy(fileName: string, source: string): CaseStudy {
   };
 }
 
+function readYaml(text: string, problems: string[]): unknown {
+  try {
+    return parseYaml(text);
+  } catch (error) {
+    problems.push(error instanceof Error ? error.message : String(error));
+    return undefined;
+  }
+}
+
 function isWritten(text = ""): boolean {
-  const visible = text.replace(/<!--[\s\S]*?(-->|$)/g, "").trim();
-  return visible !== "" && !/\b(TODO|TBD)\b/.test(visible);
+  return text !== "" && !/\b(TODO|TBD)\b/.test(text);
 }
 
 function splitSections(body: string) {
@@ -94,8 +102,25 @@ function splitSections(body: string) {
   const problems: string[] = [];
   let current: string | undefined;
   let fence: string | undefined;
+  let inComment = false;
 
-  for (const line of body.split(/\r?\n/)) {
+  for (const rawLine of body.split(/\r?\n/)) {
+    let line = rawLine;
+    if (!fence) {
+      // Comments are private notes. Take them out here, because Markdown shows
+      // the rest of a comment that has a blank line or a heading inside it.
+      if (inComment) {
+        const end = line.indexOf("-->");
+        if (end === -1) continue;
+        line = line.slice(end + 3);
+        inComment = false;
+      }
+      line = line.replace(/(`+)[^`]+\1|<!--.*?(-->|$)/g, (match, _ticks, end) => {
+        if (!match.startsWith("<!--")) return match;
+        inComment = end === "";
+        return "";
+      });
+    }
     // A "## " inside a code block is code, not a heading.
     const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
     if (fence) {
@@ -116,6 +141,11 @@ function splitSections(body: string) {
         found.set(name, "");
         continue;
       }
+      if (/<\/?[a-z][\w-]*(?=[\s/>]|$)/i.test(line.replace(/`[^`]+`/g, ""))) {
+        problems.push(
+          `"${line.trim()}" has raw HTML, which is never shown. Use Markdown, or backticks for code.`,
+        );
+      }
     }
     if (current !== undefined) {
       found.set(current, `${found.get(current)}${line}\n`);
@@ -123,6 +153,7 @@ function splitSections(body: string) {
       problems.push(`"${line.trim()}" comes before the first section.`);
     }
   }
+  if (inComment) problems.push("A <!-- comment is never closed.");
   return {
     found: new Map([...found].map(([name, text]) => [name, text.trim()])),
     problems,
@@ -139,6 +170,11 @@ export async function readCaseStudies(
     names
       // Skipped before reading, so a build never touches a draft.
       .filter((name) => drafts || !name.endsWith(".draft.md"))
+      // While writing, a new draft of a published case study stands in for it.
+      .filter(
+        (name) =>
+          !drafts || !names.includes(name.replace(/\.md$/, ".draft.md")),
+      )
       .map(async (name) =>
         parseCaseStudy(name, await readFile(path.join(folder, name), "utf8")),
       ),

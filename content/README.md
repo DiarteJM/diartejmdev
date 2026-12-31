@@ -19,7 +19,7 @@ that you're allowed to share it.
 title: What the page is called
 summary: One or two sentences, also used by search engines
 role: What you did on it
-kind: client, personal or learning
+kind: personal
 order: 1
 ---
 
@@ -33,8 +33,13 @@ order: 1
 ## What I learned
 ```
 
+`kind` is `client`, `personal` or `learning`, and readers see it as a label.
+
 Use `###` headings inside a section, for example one for each decision. `order` sets the
 place in the list, lowest first.
+
+Notes in `<!-- comments -->` never reach the page, but once the file is committed anyone
+can read them on GitHub.
 
 The build fails, and says why, if a section is missing, empty, misspelled or still has a
 `TODO` or `TBD`. It can't tell whether a claim is true or a client can be recognized.

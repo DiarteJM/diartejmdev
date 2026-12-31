@@ -133,12 +133,54 @@ describe("an incomplete case study", () => {
     expect(() => parseCaseStudy("a.md", "## Problem")).toThrow("---");
   });
 
+  it("is refused for raw HTML, which would vanish from the page", () => {
+    const attempt = (text: string) => () =>
+      parseCaseStudy("a.md", file({ sections: sectionsWith({ Result: text }) }));
+
+    expect(attempt("<div>Hidden</div>")).toThrow("raw HTML");
+    expect(attempt("Use `<div>`, or see <https://example.com>.")).not.toThrow();
+  });
+
+  it("names the file when its details aren't valid YAML", () => {
+    const source = file({ details: { ...DETAILS, title: "Planes: a: story" } });
+    const attempt = () => parseCaseStudy("a.md", `${source}\n## Budget\n`);
+
+    expect(attempt).toThrow("a.md can't be used");
+    expect(attempt).toThrow("## Budget");
+  });
+
   it("lists every problem at once", () => {
     const attempt = () =>
       parseCaseStudy("a.md", file({ sections: { Problem: "Words." } }));
 
     expect(attempt).toThrow("## Constraints");
     expect(attempt).toThrow("## What I learned");
+  });
+});
+
+describe("a comment", () => {
+  const read = (text: string) =>
+    parseCaseStudy("a.md", file({ sections: sectionsWith({ Problem: text }) }))
+      .sections;
+
+  it("is removed whole, even with a heading or blank line inside", () => {
+    const sections = read(
+      "Seen.<!-- hidden -->\n\nAlso <!-- secret\n\n## Security\n\nsecret --> seen.",
+    );
+
+    expect(sections[0]?.body).toBe("Seen.\n\nAlso \n seen.");
+    expect(sections).toHaveLength(SECTIONS.length);
+    expect(JSON.stringify(sections)).not.toMatch(/hidden|secret/);
+  });
+
+  it("stays when it is shown as code", () => {
+    const text = "Write `<!-- note -->`.\n\n```\n<!-- note -->\n```";
+
+    expect(read(text)[0]?.body).toBe(text);
+  });
+
+  it("must be closed", () => {
+    expect(() => read("Words. <!-- secret")).toThrow("never closed");
   });
 });
 
@@ -169,6 +211,17 @@ describe("a folder of case studies", () => {
 
     expect(draft).toMatchObject({ slug: "started", draft: true });
     expect(draft?.missing).toEqual(SECTIONS.slice(1));
+  });
+
+  it("shows a new draft in place of the published version while writing", async () => {
+    await add("live.md", file());
+    await add("live.draft.md", file());
+
+    const writing = await readCaseStudies(folder, { drafts: true });
+    const published = await readCaseStudies(folder, { drafts: false });
+
+    expect(writing.map(({ draft }) => draft)).toEqual([true]);
+    expect(published.map(({ draft }) => draft)).toEqual([false]);
   });
 
   it("refuses a file it can't account for", async () => {
