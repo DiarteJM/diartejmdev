@@ -97,6 +97,41 @@ function isWritten(text = ""): boolean {
   return text !== "" && !/\b(TODO|TBD)\b/.test(text);
 }
 
+/**
+ * Takes comments out of one line, leaving any shown as `code`. They are private
+ * notes, and Markdown would show the rest of one that has a blank line or a
+ * heading inside it.
+ */
+function withoutComments(rest: string, inComment: boolean) {
+  let line = "";
+  while (rest) {
+    if (inComment) {
+      const end = rest.indexOf("-->");
+      if (end === -1) break;
+      rest = rest.slice(end + 3);
+      inComment = false;
+      continue;
+    }
+    const open = rest.indexOf("<!--");
+    if (open === -1) return { line: line + rest, inComment };
+
+    const ticks = /`+/.exec(rest);
+    const close = ticks
+      ? rest.indexOf(ticks[0], ticks.index + ticks[0].length)
+      : -1;
+    if (ticks && ticks.index < open && close !== -1) {
+      const end = close + ticks[0].length;
+      line += rest.slice(0, end);
+      rest = rest.slice(end);
+    } else {
+      line += rest.slice(0, open);
+      rest = rest.slice(open + 4);
+      inComment = true;
+    }
+  }
+  return { line, inComment };
+}
+
 function splitSections(body: string) {
   const found = new Map<string, string>();
   const problems: string[] = [];
@@ -107,19 +142,9 @@ function splitSections(body: string) {
   for (const rawLine of body.split(/\r?\n/)) {
     let line = rawLine;
     if (!fence) {
-      // Comments are private notes. Take them out here, because Markdown shows
-      // the rest of a comment that has a blank line or a heading inside it.
-      if (inComment) {
-        const end = line.indexOf("-->");
-        if (end === -1) continue;
-        line = line.slice(end + 3);
-        inComment = false;
-      }
-      line = line.replace(/(`+)[^`]+\1|<!--.*?(-->|$)/g, (match, _ticks, end) => {
-        if (!match.startsWith("<!--")) return match;
-        inComment = end === "";
-        return "";
-      });
+      const wasInComment = inComment;
+      ({ line, inComment } = withoutComments(rawLine, inComment));
+      if (wasInComment && inComment && !line) continue;
     }
     // A "## " inside a code block is code, not a heading.
     const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];

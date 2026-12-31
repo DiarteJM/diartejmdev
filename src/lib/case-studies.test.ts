@@ -179,6 +179,12 @@ describe("a comment", () => {
     expect(read(text)[0]?.body).toBe(text);
   });
 
+  it("is removed from between code and other comments", () => {
+    const text = "A `b` <!-- one -->c<!-- two --> `<!-- d -->` e<!-- three -->";
+
+    expect(read(text)[0]?.body).toBe("A `b` c `<!-- d -->` e");
+  });
+
   it("must be closed", () => {
     expect(() => read("Words. <!-- secret")).toThrow("never closed");
   });
