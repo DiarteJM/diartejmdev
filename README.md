@@ -21,13 +21,19 @@ npm run dev
 npm run lint
 npm run typecheck
 npm test
-npm run build      # writes the site to out/
+npm run build          # writes the site to out/
+npm run build:sample   # the same site with made-up case studies, in out-sample/
 npx playwright install chromium   # first time only
-npm run test:e2e   # tests the files in out/
+npm run test:e2e       # tests both folders
 ```
 
 Every pull request runs these checks in GitHub Actions, along with a dependency
 audit, a secret scan and CodeQL.
+
+## Write a case study
+
+See [content/README.md](content/README.md). `npm run dev:sample` shows the template
+with made-up content.
 
 ## Deploy it
 
